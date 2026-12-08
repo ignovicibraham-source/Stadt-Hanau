@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Direktzahlung</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      background: #f7f6f3;
+      color: #222;
+      line-height: 1.6;
+    }
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid #d6d2c8;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .logo-slot {
+      width: 140px;
+      height: 70px;
+      border: 1px dashed #9a9488;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: #6b665c;
+      background: #fbfbfa;
+      text-align: center;
+      overflow: hidden;
+    }
+    .logo-slot img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    main {
+      max-width: 640px;
+      margin: 32px auto;
+      padding: 0 20px;
+    }
+    h1 {
+      font-size: 1.6rem;
+      font-weight: normal;
+      margin-top: 0;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #d6d2c8;
+      padding: 24px;
+    }
+    label {
+      display: block;
+      margin-top: 16px;
+      font-size: 0.95rem;
+    }
+    label:first-of-type {
+      margin-top: 0;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      border: 1px solid #b8b2a6;
+      font: inherit;
+      margin-top: 6px;
+      background: #ffffff;
+    }
+    button, .btn-link {
+      display: inline-block;
+      margin-top: 22px;
+      padding: 11px 24px;
+      border: 1px solid #444;
+      background: #f1efe9;
+      color: #222;
+      font: inherit;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    button:hover, .btn-link:hover {
+      background: #e7e4dc;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    .hp {
+      position: absolute;
+      left: -9999px;
+      opacity: 0;
+    }
+    .pay-note {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: #6b665c;
+    }
+    #status {
+      margin-top: 16px;
+      padding: 12px;
+      border: 1px solid;
+      display: none;
+    }
+    .ok {
+      border-color: #5c7a5c;
+      background: #f0f6f0;
+    }
+    .err {
+      border-color: #8a4b4b;
+      background: #f8eded;
+    }
+    .hidden {
+      display: none;
+    }
+    footer {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #6b665c;
+      padding: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo-slot">
+      <!-- Lege deine Datei logo.png in denselben Ordner wie index.html -->
+      <img src="logo.png" alt="Logo" onerror="this.style.display='none'; this.parentElement.textContent='Logo';">
+    </div>
+  </header>
+
+  <main>
+    <!-- ANSICHT 1: ZAHLUNGSFORMULAR -->
+    <section id="ansicht-formular">
+      <h1>Direktzahlung</h1>
+      <p>Bitte geben Sie Ihren Namen und Ihre E-Mail-Adresse ein und fahren Sie anschließend mit der Zahlung fort.</p>
+
+      <form id="zahlungsForm" class="card">
+        <!-- 1. Hier deinen Web3Forms Access Key eintragen -->
+        <input type="hidden" name="access_key" value="DEIN_WEB3FORMS_ACCESS_KEY">
+        <input type="hidden" name="subject" value="Neue Zahlungsanfrage">
+
+        <div class="hp">
+          <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off">
+        </div>
+
+        <label for="name">Name
+          <input type="text" id="name" name="name" required placeholder="Vor- und Nachname">
+        </label>
+
+        <label for="email">E-Mail-Adresse
+          <input type="email" id="email" name="email" required placeholder="name@beispiel.de">
+        </label>
+
+        <button type="submit" id="payBtn">Jetzt bezahlen</button>
+        <p class="pay-note">Sie werden im nächsten Schritt zur sicheren Zahlungsseite weitergeleitet.</p>
+
+        <div id="status" role="status" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <!-- ANSICHT 2: ENDBILDSCHIRM (erscheint automatisch bei ?bezahlt=1) -->
+    <section id="ansicht-danke" class="card hidden">
+      <h1>Danke schön für Ihre Bezahlung!</h1>
+      <p>Ihre Zahlung wurde erfolgreich abgeschlossen. Vielen Dank.</p>
+      <a class="btn-link" href="./">Zurück zur Startseite</a>
+    </section>
+  </main>
+
+  <footer>
+    Alle Angaben werden vertraulich behandelt.
+  </footer>
+
+  <script>
+    // 2. Hier deinen Stripe Payment Link eintragen (z. B. https://buy.stripe.com/...)
+    const STRIPE_PAYMENT_LINK = 'https://buy.stripe.com/test_8x28wJ6xKgtj2QL9hldfG00';
+
+    // Prüfen, ob Stripe nach der Zahlung auf ?bezahlt=1 zurückgeleitet hat
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('bezahlt') === '1') {
+      document.getElementById('ansicht-formular').classList.add('hidden');
+      document.getElementById('ansicht-danke').classList.remove('hidden');
+      document.title = 'Danke schön für Ihre Bezahlung';
+    }
+
+    const form = document.getElementById('zahlungsForm');
+    const status = document.getElementById('status');
+    const btn = document.getElementById('payBtn');
+
+    function zeigeStatus(text, klasse) {
+      status.textContent = text;
+      status.className = klasse;
+      status.style.display = 'block';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      btn.disabled = true;
+      zeigeStatus('Daten werden übermittelt, Weiterleitung zur Zahlung …', 'ok');
+
+      try {
+        const antwort = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          body: new FormData(form)
+        });
+        const daten = await antwort.json();
+
+        if (!daten.success) {
+          throw new Error(daten.message || 'Fehler beim Übermitteln');
+        }
+
+        const emailWert = encodeURIComponent(document.getElementById('email').value.trim());
+        const zielUrl = STRIPE_PAYMENT_LINK.includes('?')
+          ? `${STRIPE_PAYMENT_LINK}&prefilled_email=${emailWert}`
+          : `${STRIPE_PAYMENT_LINK}?prefilled_email=${emailWert}`;
+
+        window.location.href = zielUrl;
+      } catch (fehler) {
+        zeigeStatus('Die Weiterleitung konnte nicht gestartet werden. Bitte versuchen Sie es erneut.', 'err');
+        btn.disabled = false;
+      }
+    });
+  </script>
+
+</body>
+</html>
